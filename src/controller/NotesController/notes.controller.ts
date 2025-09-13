@@ -17,11 +17,12 @@ export const createnotes = async (req: Request, res: Response) => {
     });
     return;
   }
+  const intSubjectId = parseInt(subjectId)
 
   try {
     const notes = await prisma.notes.create({
       data: {
-        subjectId,
+        subjectId:intSubjectId,
         link,
         notesname,
       },

@@ -25,10 +25,11 @@ const createnotes = (req, res) => __awaiter(void 0, void 0, void 0, function* ()
         });
         return;
     }
+    const intSubjectId = parseInt(subjectId);
     try {
         const notes = yield prisma.notes.create({
             data: {
-                subjectId,
+                subjectId: intSubjectId,
                 link,
                 notesname,
             },
