@@ -29,10 +29,11 @@ const createpyq = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
         });
         return;
     }
+    const intSubjectId = parseInt(subjectId);
     try {
         const newpyq = yield prisma.pyq.create({
             data: {
-                subjectId,
+                subjectId: intSubjectId,
                 links,
                 pyqname,
                 pyqyear,

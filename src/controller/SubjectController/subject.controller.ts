@@ -78,44 +78,48 @@ export const getSubjectsByYear = async (req: Request, res: Response) => {
   }
 };
 
+
 export const createSubject = async (req: Request, res: Response) => {
   const { yearId, subjectname, branchname, branchid } = req.body;
 
-  if (
-    !yearId ||
-    !subjectname ||
-    !branchname ||
-    yearId === "" ||
-    subjectname === "" ||
-    branchname === ""
-  ) {
-    res.json({
-      message: " Al Fields Are Required",
-    });
-    return;
+  if (!yearId || !subjectname || !branchname) {
+     res.status(400).json({ message: "All fields are required" });
+     return
   }
-  console.log("Working .....")
-  const issubjectexist = await prisma.subject.findMany({
-    where: {
-      subjectname: subjectname,
-      yearId,
-    },
-  });
-  if (issubjectexist.length > 0) {
-    res.status(400).json({
-      message: "Subject Already Exists",
-    });
-    return;
-  }
-  console.log("Working 2 ...")
 
   try {
+    // check if subject already exists for that year
+    const issubjectexist = await prisma.subject.findFirst({
+      where: {
+        subjectname,
+        yearId: Number(yearId),
+      },
+    });
+
+    if (issubjectexist) {
+       res.status(400).json({ message: "Subject Already Exists" });
+       return
+    }
+
+    // check if year exists
+    const yearExists = await prisma.year.findUnique({
+      where: { year_id: Number(yearId) },
+    });
+
+    if (!yearExists) {
+      res.status(400).json({ message: "Year not found" });
+      return 
+    }
+
+    // create subject
     const newsubject = await prisma.subject.create({
       data: {
-        yearId,
         subjectname,
         branchname,
-        branchid,
+        branchid: Number(branchid),
+        year: {
+          connect: { year_id: Number(yearId) },
+        },
       },
     });
 
@@ -124,11 +128,14 @@ export const createSubject = async (req: Request, res: Response) => {
       newsubject,
     });
   } catch (error) {
-    message: "Filed";
-    error;
-    return;
+    console.error("❌ Error creating subject:", error);
+    res.status(500).json({
+      message: "Failed to create subject",
+      error: error instanceof Error ? error.message : error,
+    });
   }
 };
+
 
 export const createSubjectMany = async (req: Request, res: Response) => {
   const subjects = req.body; // Expecting an array of objects

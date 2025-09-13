@@ -21,11 +21,11 @@ export const createpyq = async (req: Request, res: Response) => {
     });
     return;
   }
-
+  const intSubjectId = parseInt(subjectId)
   try {
     const newpyq = await prisma.pyq.create({
       data: {
-        subjectId,
+        subjectId:intSubjectId,
         links,
         pyqname,
         pyqyear,
