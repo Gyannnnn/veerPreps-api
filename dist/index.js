@@ -38,5 +38,5 @@ app.use("/api/notes", notesrouter_1.default);
 app.use("/api/videos", videoroute_1.default);
 app.use("/api/dashboard", dashboard_route_1.default);
 app.listen(process.env.PORT || 6000, () => {
-    console.log(`server is running at http://localhost:${process.env.PORT}`);
+    console.log(`server is running at http://localhost:${process.env.PORT || 6000}`);
 });
