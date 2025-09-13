@@ -43,6 +43,10 @@ const createpyq = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
         res.json({
             pyq: newpyq,
         });
+        res.status(201).json({
+            message: "Pyq created successfully",
+            newpyq
+        });
     }
     catch (error) {
         res.json({

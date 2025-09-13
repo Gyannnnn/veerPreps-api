@@ -35,6 +35,10 @@ export const createpyq = async (req: Request, res: Response) => {
     res.json({
       pyq: newpyq,
     });
+    res.status(201).json({
+      message: "Pyq created successfully",
+      newpyq
+    })
   } catch (error) {
     res.json({
       message: error,
