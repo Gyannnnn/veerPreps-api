@@ -1,7 +1,10 @@
 import { Request, Response } from "express";
 import { PrismaClient } from "@prisma/client";
-
+import NodeCache from "node-cache";
+const cache = new NodeCache()
 const prisma = new PrismaClient();
+
+
 
 export const getsubjects = async (req: Request, res: Response) => {
   const { yearId, branchname } = req.body;
@@ -12,6 +15,7 @@ export const getsubjects = async (req: Request, res: Response) => {
     });
     return;
   }
+
 
   try {
     const requireddata = await prisma.subject.findMany({
@@ -24,6 +28,9 @@ export const getsubjects = async (req: Request, res: Response) => {
     res.status(200).json({
       subjects: requireddata,
     });
+
+   
+
   } catch (error) {
     console.error("Error fetching subjects:", error);
     res.status(500).json({
@@ -31,6 +38,10 @@ export const getsubjects = async (req: Request, res: Response) => {
     });
   }
 };
+
+
+
+
 
 export const getSubjectsByYear = async (req: Request, res: Response) => {
   const { branchid, yearid } = req.params;
@@ -47,6 +58,16 @@ export const getSubjectsByYear = async (req: Request, res: Response) => {
     return;
   }
 
+    const cachedSubjects = cache.get(`${branchid}-year-${yearid}`)
+  if(cachedSubjects){
+    res.status(200).json({
+      message:"Subjects fetched",
+      cachedSubjects
+    })
+    return
+  }
+  
+
   try {
     console.log("Step 1")
     const subjects = await prisma.subject.findMany({
@@ -57,18 +78,17 @@ export const getSubjectsByYear = async (req: Request, res: Response) => {
     });
     console.log("s2")
     if (subjects.length === 0) {
-      console.log("s3")    
+      console.log("s3")
       res.status(404).json({
         message: "No subjects found",
         subjects
       });
       return;
     }
-    console.log("s4")
-    console.log(subjects);
+   cache.set(`${branchid}-year-${yearid}`,subjects)
     res.status(200).json({
       message: "Subjects fetched succssfully",
-      data:subjects
+      data: subjects
     })
   } catch (error) {
     console.error("Error fetching subjects:", error);
@@ -83,8 +103,8 @@ export const createSubject = async (req: Request, res: Response) => {
   const { yearId, subjectname, branchname, branchid } = req.body;
 
   if (!yearId || !subjectname || !branchname) {
-     res.status(400).json({ message: "All fields are required" });
-     return
+    res.status(400).json({ message: "All fields are required" });
+    return
   }
 
   try {
@@ -97,8 +117,8 @@ export const createSubject = async (req: Request, res: Response) => {
     });
 
     if (issubjectexist) {
-       res.status(400).json({ message: "Subject Already Exists" });
-       return
+      res.status(400).json({ message: "Subject Already Exists" });
+      return
     }
 
     // check if year exists
@@ -108,7 +128,7 @@ export const createSubject = async (req: Request, res: Response) => {
 
     if (!yearExists) {
       res.status(400).json({ message: "Year not found" });
-      return 
+      return
     }
 
     // create subject
@@ -207,15 +227,15 @@ export const getCommonsubjects = async (req: Request, res: Response) => {
 };
 
 
-export const getallsubjects = async(req:Request, res:Response)=>{
+export const getallsubjects = async (req: Request, res: Response) => {
   try {
     const subjects = await prisma.subject.findMany({
-      select:{
-        subject_id:true,
-        subjectname:true
+      select: {
+        subject_id: true,
+        subjectname: true
       }
     })
-    if(subjects.length===0){
+    if (subjects.length === 0) {
       res.status(400).json({
         message: "No Subjects Found",
       });
@@ -226,6 +246,6 @@ export const getallsubjects = async(req:Request, res:Response)=>{
     });
   } catch (error) {
     error
-    
+
   }
 }

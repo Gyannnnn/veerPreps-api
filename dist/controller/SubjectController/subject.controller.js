@@ -8,9 +8,14 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getallsubjects = exports.getCommonsubjects = exports.createSubjectMany = exports.createSubject = exports.getSubjectsByYear = exports.getsubjects = void 0;
 const client_1 = require("@prisma/client");
+const node_cache_1 = __importDefault(require("node-cache"));
+const cache = new node_cache_1.default();
 const prisma = new client_1.PrismaClient();
 const getsubjects = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const { yearId, branchname } = req.body;
@@ -50,6 +55,14 @@ const getSubjectsByYear = (req, res) => __awaiter(void 0, void 0, void 0, functi
         });
         return;
     }
+    const cachedSubjects = cache.get(`${branchid}-year-${yearid}`);
+    if (cachedSubjects) {
+        res.status(200).json({
+            message: "Subjects fetched",
+            cachedSubjects
+        });
+        return;
+    }
     try {
         console.log("Step 1");
         const subjects = yield prisma.subject.findMany({
@@ -67,8 +80,7 @@ const getSubjectsByYear = (req, res) => __awaiter(void 0, void 0, void 0, functi
             });
             return;
         }
-        console.log("s4");
-        console.log(subjects);
+        cache.set(`${branchid}-year-${yearid}`, subjects);
         res.status(200).json({
             message: "Subjects fetched succssfully",
             data: subjects

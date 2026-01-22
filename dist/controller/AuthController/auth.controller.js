@@ -100,6 +100,7 @@ const signup = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
 exports.signup = signup;
 const signin = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const { email, password } = req.body;
+    console.log(email);
     if (!email || !password) {
         res.status(400).json({
             message: "All fields are required."
@@ -116,17 +117,23 @@ const signin = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
             });
             return;
         }
+        console.log(user);
         const isPasswordCorrect = yield bcrypt_1.default.compare(password, user.password);
+        console.log("x");
         if (!isPasswordCorrect) {
+            console.log("Incorrect pw");
             res.status(401).json({
                 message: "Incorrect password."
             });
             return;
         }
-        const token = jsonwebtoken_1.default.sign({ userId: user.user_id }, JWT_USER_SECRET, { expiresIn: "1h" });
+        console.log("xxxxx");
+        const token = jsonwebtoken_1.default.sign({ userId: user.user_id, role: user.role }, JWT_USER_SECRET, { expiresIn: "1h" });
         res.status(200).json({
             message: "User signed in successfully.",
-            token
+            token,
+            role: user.role,
+            name: user.name
         });
     }
     catch (error) {

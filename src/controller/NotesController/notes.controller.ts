@@ -1,6 +1,10 @@
 import { Request, Response } from "express";
 import { PrismaClient } from "@prisma/client";
 const prisma = new PrismaClient();
+import NodeCache from "node-cache";
+const cache = new NodeCache();
+
+
 
 export const createnotes = async (req: Request, res: Response) => {
   const { subjectId, link, notesname } = req.body;
@@ -74,6 +78,14 @@ export const getnotesbysubjectid = async (req: Request, res: Response) => {
     });
     return;
   }
+  const cachedNotes = cache.get(`notes-${subjectId}`);
+  if(cachedNotes){
+    res.status(200).json({
+      message:"Cached notes fetched",
+      cachedNotes
+    })
+    return;
+  }
   try {
     const notes = await prisma.notes.findMany({
       where: {
@@ -93,8 +105,10 @@ export const getnotesbysubjectid = async (req: Request, res: Response) => {
       return;
     }
     res.json({
+      message:"Notes fetched successfully",
       notes,
     });
+    cache.set(`notes-${subjectId}`,notes)
   } catch (error) {
     res.json({
       message: error,

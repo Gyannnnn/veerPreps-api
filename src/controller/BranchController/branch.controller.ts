@@ -26,42 +26,71 @@ interface Branch {
   displayimage: string;
   branchcode: string;
 }
-export const createbranch = async (req: Request, res: Response) => {
-  const { branchname, displayimage, branchcode }: Branch = req.body;
 
-  if (
-    !branchcode ||
-    !branchname ||
-    !displayimage ||
-    branchname === "" ||
-    displayimage === "" ||
-    branchcode === ""
-  ) {
-    res.status(400).json({
+
+
+export const createbranch = async (req: Request, res: Response): Promise<any> => {
+  const { branchname, displayimage, branchcode } = req.body;
+
+  if (!branchname || !displayimage || !branchcode) {
+    return res.status(400).json({
       message: "All fields are required",
     });
-    return;
-  }
-
-  const isbranchexist = await prisma.branch.findUnique({
-    where: { branchname },
-  });
-
-  if (isbranchexist) {
-    res.status(400).json({ message: "Branch Already Exists" });
-    return;
   }
 
   try {
-    const newbranch = await prisma.branch.create({
-      data: { branchname, displayimage, branchcode },
+    const isBranchExist = await prisma.branch.findUnique({
+      where: { branchname },
     });
-    res.json({ newbranch });
+
+    if (isBranchExist) {
+      return res.status(400).json({
+        message: "Branch already exists",
+      });
+    }
+
+    const years = [
+      "First Year",
+      "Second Year",
+      "Pre Final Year",
+      "Final Year",
+    ];
+
+    const branch = await prisma.$transaction(async (tx) => {
+      // 1️⃣ Create branch
+      const newBranch = await tx.branch.create({
+        data: {
+          branchname,
+          displayimage,
+          branchcode,
+        },
+      });
+
+      // 2️⃣ Create years linked to branch
+      await tx.year.createMany({
+        data: years.map((yearName) => ({
+          yearName,
+          branchId: newBranch.branch_id,
+        })),
+      });
+
+      return newBranch;
+    });
+
+    return res.status(201).json({
+      message: "Branch and academic years created successfully",
+      branch,
+    });
   } catch (error) {
-    res.status(500).json({ error });
     console.error(error);
+    return res.status(500).json({
+      message: "Internal server error",
+    });
   }
 };
+
+
+
 
 export const createmanybranch = async (req: Request, res: Response) => {
   const branches: Branch[] = req.body;

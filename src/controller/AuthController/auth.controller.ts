@@ -101,7 +101,7 @@ export const signup = async (req: Request, res: Response):Promise<any> => {
 
 export const signin = async (req: Request, res: Response) => {
   const { email, password } = req.body;
-
+  console.log(email)
   if (!email || !password) {
     res.status(400).json({
       message: "All fields are required."
@@ -120,19 +120,24 @@ export const signin = async (req: Request, res: Response) => {
       });
       return;
     }
-
+    console.log(user)
     const isPasswordCorrect = await bcrypt.compare(password, user.password);
+     console.log("x")
     if (!isPasswordCorrect) {
+      console.log("Incorrect pw")
       res.status(401).json({
         message: "Incorrect password."
       });
       return;
     }
+    console.log("xxxxx")
 
-    const token = jwt.sign({ userId: user.user_id }, JWT_USER_SECRET, { expiresIn: "1h" });
+    const token = jwt.sign({ userId: user.user_id,role:user.role }, JWT_USER_SECRET, { expiresIn: "1h" });
     res.status(200).json({
       message: "User signed in successfully.",
-      token
+      token,
+      role:user.role,
+      name:user.name
     });
 
   } catch (error) {

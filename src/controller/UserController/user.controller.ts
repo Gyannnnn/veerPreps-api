@@ -1,41 +1,41 @@
 import { PrismaClient } from "@prisma/client"
 import { Request, Response } from "express"
 
-const prisma = new PrismaClient()
+import prisma from "../../utils/prisma";
 
-export const getusers = async(req:Request,res: Response)=>{
+export const getusers = async (req: Request, res: Response) => {
 
-    const users  = await prisma.user.findMany({
-        select:{
+    const users = await prisma.user.findMany({
+        select: {
             email: true,
             name: true,
-            branch:true,
-            role:true,
+            branch: true,
+            role: true,
         }
     })
 
-    if(!users){
+    if (!users) {
         res.json({
             message: "Users Not Found"
 
         })
-        return ;
+        return;
     }
 
     res.json({
-        users:users
+        users: users
     })
-        
+
 }
 
-export const getadmins = async(req: Request,res: Response)=>{
+export const getadmins = async (req: Request, res: Response) => {
     const admins = prisma.user.findMany({
-        where:{
-            role:"ADMIN"
+        where: {
+            role: "ADMIN"
         }
     })
     res.status(200).json({
-        admins:admins
+        admins: admins
 
     })
 }

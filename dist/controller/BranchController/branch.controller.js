@@ -34,33 +34,54 @@ const getallbranch = (req, res) => __awaiter(void 0, void 0, void 0, function* (
 exports.getallbranch = getallbranch;
 const createbranch = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const { branchname, displayimage, branchcode } = req.body;
-    if (!branchcode ||
-        !branchname ||
-        !displayimage ||
-        branchname === "" ||
-        displayimage === "" ||
-        branchcode === "") {
-        res.status(400).json({
+    if (!branchname || !displayimage || !branchcode) {
+        return res.status(400).json({
             message: "All fields are required",
         });
-        return;
-    }
-    const isbranchexist = yield prisma.branch.findUnique({
-        where: { branchname },
-    });
-    if (isbranchexist) {
-        res.status(400).json({ message: "Branch Already Exists" });
-        return;
     }
     try {
-        const newbranch = yield prisma.branch.create({
-            data: { branchname, displayimage, branchcode },
+        const isBranchExist = yield prisma.branch.findUnique({
+            where: { branchname },
         });
-        res.json({ newbranch });
+        if (isBranchExist) {
+            return res.status(400).json({
+                message: "Branch already exists",
+            });
+        }
+        const years = [
+            "First Year",
+            "Second Year",
+            "Pre Final Year",
+            "Final Year",
+        ];
+        const branch = yield prisma.$transaction((tx) => __awaiter(void 0, void 0, void 0, function* () {
+            // 1️⃣ Create branch
+            const newBranch = yield tx.branch.create({
+                data: {
+                    branchname,
+                    displayimage,
+                    branchcode,
+                },
+            });
+            // 2️⃣ Create years linked to branch
+            yield tx.year.createMany({
+                data: years.map((yearName) => ({
+                    yearName,
+                    branchId: newBranch.branch_id,
+                })),
+            });
+            return newBranch;
+        }));
+        return res.status(201).json({
+            message: "Branch and academic years created successfully",
+            branch,
+        });
     }
     catch (error) {
-        res.status(500).json({ error });
         console.error(error);
+        return res.status(500).json({
+            message: "Internal server error",
+        });
     }
 });
 exports.createbranch = createbranch;

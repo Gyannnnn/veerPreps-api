@@ -1,9 +1,14 @@
 import { Request, Response } from "express";
 import { PrismaClient } from "@prisma/client";
 const prisma = new PrismaClient();
+import NodeCache from "node-cache";
+const cache = new NodeCache()
+
+
 
 export const createpyq = async (req: Request, res: Response) => {
-  const { subjectId, links, pyqname, pyqyear,pyqtype } = req.body;
+  const { subjectId, links, pyqname, pyqyear, pyqtype } = req.body;
+  
   if (
     !subjectId ||
     !pyqname ||
@@ -16,33 +21,39 @@ export const createpyq = async (req: Request, res: Response) => {
     pyqname === "" ||
     pyqyear === ""
   ) {
-    res.json({
+    res.status(400).json({ // Added return and proper status code
       message: "All Fields Are Required",
     });
-    return;
+    return 
   }
+  
   const intSubjectId = parseInt(subjectId)
+  
   try {
     const newpyq = await prisma.pyq.create({
       data: {
-        subjectId:intSubjectId,
+        subjectId: intSubjectId,
         links,
         pyqname,
         pyqyear,
         pyqtype,
       },
     });
-    res.json({
-      pyq: newpyq,
-    });
-    res.status(201).json({
+    
+    // Fixed: Only one response
+   res.status(201).json({
       message: "Pyq created successfully",
-      newpyq
-    })
-  } catch (error) {
-    res.json({
-      message: error,
+      pyq: newpyq
     });
+      return
+    
+  } catch (error) {
+    console.error("Error creating PYQ:", error);
+   res.status(500).json({ // Added return and proper status code
+      message: "Internal server error",
+      error: error instanceof Error ? error.message : "Unknown error"
+    });
+     return 
   }
 };
 
@@ -102,6 +113,14 @@ export const getpyq = async (req: Request, res: Response) => {
     });
     return;
   }
+  const cachedSubjects = cache.get(`pyqs-${subject_id}`);
+  if(cachedSubjects){
+    res.status(200).json({
+      message:"Cached subjects fetched",
+      cachedSubjects
+    })
+    return
+  }
   try {
     const requireddata = await prisma.pyq.findMany({
       where: {
@@ -123,7 +142,9 @@ export const getpyq = async (req: Request, res: Response) => {
       });
       return;
     }
-    res.json({
+    cache.set(`pyqs-${subject_id}`,requireddata)
+    res.status(200).json({
+      message:"Pyqs fetched",
       pyq: requireddata,
     });
   } catch (error) {

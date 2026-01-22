@@ -1,6 +1,10 @@
 import { Request, Response } from "express";
 import { PrismaClient } from "@prisma/client";
 const prisma = new PrismaClient();
+import NodeCache from "node-cache";
+const cache = new NodeCache()
+
+
 
 export const getvideos = async (req: Request, res: Response) => {
   try {
@@ -76,6 +80,14 @@ export const getvideolinksbysubjectid = async(req:Request,res:Response)=>{
         res.status(400).json({message:"Subject Id is Required"});
         return;
     }
+    const cachedVideoLinks=  cache.get(`video-links-${subjectId}`);
+    if(cachedVideoLinks){
+      res.status(200).json({
+        message:"Cached Video links fetched",
+        cachedVideoLinks
+      })
+      return
+    }
     const parsedsubjectid = parseInt(subjectId);
     try {
         const videolinks = await prisma.youtubeLinks.findMany({
@@ -92,7 +104,11 @@ export const getvideolinksbysubjectid = async(req:Request,res:Response)=>{
             res.json({message:"No Video Links Found"});
             return;
         }
-        res.json({videolinks});
+        cache.set(`video-links-${subjectId}`,videolinks);
+        res.status(200).json({
+          message:"Video fetched successfully",
+          videolinks
+        })
         
     } catch (error) {
         const err = error as Error;

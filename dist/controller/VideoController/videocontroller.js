@@ -8,10 +8,15 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getvideolinksbysubjectid = exports.createvideolink = exports.getvideos = void 0;
 const client_1 = require("@prisma/client");
 const prisma = new client_1.PrismaClient();
+const node_cache_1 = __importDefault(require("node-cache"));
+const cache = new node_cache_1.default();
 const getvideos = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const allvideoslinks = yield prisma.youtubeLinks.findMany({
@@ -86,6 +91,14 @@ const getvideolinksbysubjectid = (req, res) => __awaiter(void 0, void 0, void 0,
         res.status(400).json({ message: "Subject Id is Required" });
         return;
     }
+    const cachedVideoLinks = cache.get(`video-links-${subjectId}`);
+    if (cachedVideoLinks) {
+        res.status(200).json({
+            message: "Cached Video links fetched",
+            cachedVideoLinks
+        });
+        return;
+    }
     const parsedsubjectid = parseInt(subjectId);
     try {
         const videolinks = yield prisma.youtubeLinks.findMany({
@@ -102,7 +115,11 @@ const getvideolinksbysubjectid = (req, res) => __awaiter(void 0, void 0, void 0,
             res.json({ message: "No Video Links Found" });
             return;
         }
-        res.json({ videolinks });
+        cache.set(`video-links-${subjectId}`, videolinks);
+        res.status(200).json({
+            message: "Video fetched successfully",
+            videolinks
+        });
     }
     catch (error) {
         const err = error;

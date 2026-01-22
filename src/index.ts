@@ -1,5 +1,5 @@
 require("dotenv").config();
-import express from "express";
+import express, { Request, Response, NextFunction } from "express";
 import cors from "cors";
 const app = express();
 
@@ -37,12 +37,21 @@ app.use("/api/year", yearrouter);
 app.use("/api/subject", subjectrouter);
 app.use("/api/pyq", pyqrouter);
 app.use("/api/notes", notesrouter);
-app.use("/api/videos",videorouter);
+app.use("/api/videos", videorouter);
 
 
-app.use("/api/dashboard",dashboardRouter);
+app.use("/api/dashboard", dashboardRouter);
 
 
+
+
+app.use((err: any, req: Request, res: Response, next: NextFunction) => {
+  console.error("Global Error Handler:", err);
+  res.status(500).json({
+    message: "Internal Server Error",
+    error: err.message || "Unknown error"
+  });
+});
 
 app.listen(process.env.PORT || 6000, () => {
   console.log(`server is running at http://localhost:${process.env.PORT || 6000}`);

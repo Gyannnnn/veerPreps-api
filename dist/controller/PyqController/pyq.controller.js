@@ -8,10 +8,15 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getallpyq = exports.getPyqById = exports.getpyq = exports.createmanypyq = exports.createpyq = void 0;
 const client_1 = require("@prisma/client");
 const prisma = new client_1.PrismaClient();
+const node_cache_1 = __importDefault(require("node-cache"));
+const cache = new node_cache_1.default();
 const createpyq = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const { subjectId, links, pyqname, pyqyear, pyqtype } = req.body;
     if (!subjectId ||
@@ -24,7 +29,7 @@ const createpyq = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
         subjectId === "" ||
         pyqname === "" ||
         pyqyear === "") {
-        res.json({
+        res.status(400).json({
             message: "All Fields Are Required",
         });
         return;
@@ -40,18 +45,20 @@ const createpyq = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
                 pyqtype,
             },
         });
-        res.json({
-            pyq: newpyq,
-        });
+        // Fixed: Only one response
         res.status(201).json({
             message: "Pyq created successfully",
-            newpyq
+            pyq: newpyq
         });
+        return;
     }
     catch (error) {
-        res.json({
-            message: error,
+        console.error("Error creating PYQ:", error);
+        res.status(500).json({
+            message: "Internal server error",
+            error: error instanceof Error ? error.message : "Unknown error"
         });
+        return;
     }
 });
 exports.createpyq = createpyq;
@@ -105,6 +112,14 @@ const getpyq = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
         });
         return;
     }
+    const cachedSubjects = cache.get(`pyqs-${subject_id}`);
+    if (cachedSubjects) {
+        res.status(200).json({
+            message: "Cached subjects fetched",
+            cachedSubjects
+        });
+        return;
+    }
     try {
         const requireddata = yield prisma.pyq.findMany({
             where: {
@@ -125,7 +140,9 @@ const getpyq = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
             });
             return;
         }
-        res.json({
+        cache.set(`pyqs-${subject_id}`, requireddata);
+        res.status(200).json({
+            message: "Pyqs fetched",
             pyq: requireddata,
         });
     }

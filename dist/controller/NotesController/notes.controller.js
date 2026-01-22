@@ -8,10 +8,15 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getnotesbyid = exports.getnotesbysubjectid = exports.getnotes = exports.createnotes = void 0;
 const client_1 = require("@prisma/client");
 const prisma = new client_1.PrismaClient();
+const node_cache_1 = __importDefault(require("node-cache"));
+const cache = new node_cache_1.default();
 const createnotes = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const { subjectId, link, notesname } = req.body;
     if (!subjectId ||
@@ -81,6 +86,14 @@ const getnotesbysubjectid = (req, res) => __awaiter(void 0, void 0, void 0, func
         });
         return;
     }
+    const cachedNotes = cache.get(`notes-${subjectId}`);
+    if (cachedNotes) {
+        res.status(200).json({
+            message: "Cached notes fetched",
+            cachedNotes
+        });
+        return;
+    }
     try {
         const notes = yield prisma.notes.findMany({
             where: {
@@ -100,8 +113,10 @@ const getnotesbysubjectid = (req, res) => __awaiter(void 0, void 0, void 0, func
             return;
         }
         res.json({
+            message: "Notes fetched successfully",
             notes,
         });
+        cache.set(`notes-${subjectId}`, notes);
     }
     catch (error) {
         res.json({

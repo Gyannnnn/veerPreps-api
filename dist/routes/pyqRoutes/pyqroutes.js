@@ -2,9 +2,10 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = require("express");
 const pyq_controller_1 = require("../../controller/PyqController/pyq.controller");
+const authValidation_1 = require("../../middleware/authValidation");
 const pyqrouter = (0, express_1.Router)();
-pyqrouter.post("/create", pyq_controller_1.createpyq);
-pyqrouter.post("/createmany", pyq_controller_1.createmanypyq);
+pyqrouter.post("/create", authValidation_1.adminAuthValidation, pyq_controller_1.createpyq);
+pyqrouter.post("/createmany", authValidation_1.adminAuthValidation, pyq_controller_1.createmanypyq);
 pyqrouter.get("/:subject_id", pyq_controller_1.getpyq);
 pyqrouter.get("/id/:pyqid", pyq_controller_1.getPyqById);
 pyqrouter.get("/", pyq_controller_1.getallpyq);
