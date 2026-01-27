@@ -20,35 +20,47 @@ const cache = new node_cache_1.default();
 const prisma = new client_1.PrismaClient();
 const getallyear = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const { branchId } = req.params;
-    const branchid = Number(branchId);
-    const cachedYear = cache.get(`years-${branchId}`);
-    if (cachedYear) {
-        res.status(200).json({
-            message: "Fetched years",
-            cachedYear
+    if (!(branchId === null || branchId === void 0 ? void 0 : branchId.trim())) {
+        res.status(400).json({
+            message: "branchId is required",
         });
         return;
     }
-    if (!branchid) {
+    const branchid = Number(branchId);
+    if (isNaN(branchid)) {
         res.status(400).json({
-            message: "All Fields Are Required"
+            message: "branchId must be a number",
+        });
+        return;
+    }
+    const cacheKey = `years-${branchid}`;
+    const cachedYears = cache.get(cacheKey);
+    if (cachedYears) {
+        res.status(200).json({
+            message: "Years fetched successfully",
+            years: cachedYears,
+            source: "cache",
         });
         return;
     }
     try {
-        const requiredyear = yield prisma.year.findMany({
-            where: {
-                branchId: branchid
-            }
+        const years = yield prisma.year.findMany({
+            where: { branchId: branchid },
         });
-        res.json({
-            requiredyear
+        cache.set(cacheKey, years);
+        res.status(200).json({
+            message: "Years fetched successfully",
+            years,
+            source: "db",
         });
-        cache.set(`years-${branchId}`, requiredyear);
+        return;
     }
     catch (error) {
-        message: "Not Found";
-        err: error;
+        console.error(error);
+        res.status(500).json({
+            message: "Internal server error",
+        });
+        return;
     }
 });
 exports.getallyear = getallyear;

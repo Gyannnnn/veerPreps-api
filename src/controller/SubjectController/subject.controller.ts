@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { PrismaClient } from "@prisma/client";
 import NodeCache from "node-cache";
-const cache = new NodeCache()
+const cache = new NodeCache({ stdTTL: 300 })
 const prisma = new PrismaClient();
 
 
@@ -29,7 +29,7 @@ export const getsubjects = async (req: Request, res: Response) => {
       subjects: requireddata,
     });
 
-   
+
 
   } catch (error) {
     console.error("Error fetching subjects:", error);
@@ -42,61 +42,71 @@ export const getsubjects = async (req: Request, res: Response) => {
 
 
 
-
 export const getSubjectsByYear = async (req: Request, res: Response) => {
   const { branchid, yearid } = req.params;
-  console.log(req.params);
 
-  const parsedYearId = Number(yearid);
-  const parsedBranchId = Number(branchid);
-
-
-  if (isNaN(parsedYearId) || isNaN(parsedBranchId)) {
+  if (!branchid?.trim() || !yearid?.trim()) {
     res.status(400).json({
-      message: "All fields are required and must be valid numbers.",
+      message: "branchid and yearid are required",
     });
-    return;
-  }
-
-    const cachedSubjects = cache.get(`${branchid}-year-${yearid}`)
-  if(cachedSubjects){
-    res.status(200).json({
-      message:"Subjects fetched",
-      cachedSubjects
-    })
     return
   }
-  
+
+  const parsedBranchId = Number(branchid);
+  const parsedYearId = Number(yearid);
+
+  if (isNaN(parsedBranchId) || isNaN(parsedYearId)) {
+    res.status(400).json({
+      message: "branchid and yearid must be valid numbers",
+    });
+    return
+  }
+
+  const cacheKey = `subjects-${parsedBranchId}-year-${parsedYearId}`;
+  const cachedSubjects = cache.get(cacheKey);
+
+  if (cachedSubjects) {
+    res.status(200).json({
+      message: "Subjects fetched successfully",
+      subjects: cachedSubjects,   
+      source: "cache",            
+    });
+    return
+  }
 
   try {
-    console.log("Step 1")
     const subjects = await prisma.subject.findMany({
       where: {
         yearId: parsedYearId,
         branchid: parsedBranchId,
       },
     });
-    console.log("s2")
+
     if (subjects.length === 0) {
-      console.log("s3")
       res.status(404).json({
         message: "No subjects found",
-        subjects
+        subjects: [],
       });
-      return;
+      return
     }
-   cache.set(`${branchid}-year-${yearid}`,subjects)
+
+    cache.set(cacheKey, subjects);
+
     res.status(200).json({
-      message: "Subjects fetched succssfully",
-      data: subjects
-    })
+      message: "Subjects fetched successfully",
+      subjects,                  
+      source: "db",
+    });
+    return
   } catch (error) {
     console.error("Error fetching subjects:", error);
     res.status(500).json({
-      message: "An error occurred while fetching subjects.",
+      message: "Internal server error",
     });
+    return
   }
 };
+
 
 
 export const createSubject = async (req: Request, res: Response) => {
@@ -249,3 +259,64 @@ export const getallsubjects = async (req: Request, res: Response) => {
 
   }
 }
+
+export const getMaterial = async (req: Request, res: Response) => {
+  const { subjectId } = req.params;
+
+  if (!subjectId?.trim()) {
+     res.status(400).json({
+      message: "subjectId is required",
+    });
+    return
+  }
+
+  const cacheKey = `material-subjectId-${subjectId}`;
+
+  const cachedMaterials = cache.get(cacheKey);
+
+  if (cachedMaterials) {
+    res.status(200).json({
+      message: "Materials fetched successfully",
+      materials: cachedMaterials,  
+      source: "cache",             
+    });
+     return
+  }
+
+  try {
+    const materials = await prisma.subject.findFirst({
+      where: {
+        subject_id: Number(subjectId),
+      },
+      select: {
+        pyqs: true,
+        notes: true,
+        videos: true,
+        subjectname: true,
+        branchname:true,
+      },
+    });
+
+    if (!materials) {
+       res.status(404).json({
+        message: "Nothing found",
+      });
+      return
+    }
+
+    cache.set(cacheKey, materials);
+
+   res.status(200).json({
+      message: "Materials fetched successfully",
+      materials,
+      source: "db",                
+    });
+     return 
+  } catch (error) {
+     res.status(500).json({
+      message: "Internal server error",
+      error: (error as Error).message,
+    });
+    return
+  }
+};
